@@ -4,111 +4,106 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Reading Shelf</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
-      --paper: #f7f5ef;
-      --surface: #fffefa;
-      --ink: #303b34;
-      --muted: #788078;
-      --line: #e7e5dc;
-      --green: #dce9dd;
-      --green-ink: #345b40;
-      --blue: #e0eaf0;
-      --blue-ink: #35596b;
-      --shadow: 0 8px 28px rgba(48,59,52,.06);
+      --paper:#f7f5ef; --surface:#fffefa; --ink:#303b34; --muted:#788078;
+      --line:#e7e5dc; --green:#dce9dd; --green-ink:#345b40;
+      --blue:#e0eaf0; --blue-ink:#35596b; --shadow:0 8px 28px rgba(48,59,52,.06);
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: var(--paper); color: var(--ink);
-      font-family: Georgia, "Times New Roman", serif;
-    }
-    .wrap { width: min(1180px, calc(100% - 36px)); margin: 42px auto; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Georgia,"Times New Roman",serif; }
+    .wrap { width:min(1180px,calc(100% - 36px)); margin:42px auto; }
     header { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:28px; }
-    .eyebrow { color:var(--muted); text-transform:uppercase; letter-spacing:.16em; font: 11px Arial,sans-serif; }
-    h1 { font-size: clamp(30px, 5vw, 46px); font-weight: normal; margin:8px 0 4px; }
+    .eyebrow { color:var(--muted); text-transform:uppercase; letter-spacing:.16em; font:11px Arial,sans-serif; }
+    h1 { font-size:clamp(30px,5vw,46px); font-weight:normal; margin:8px 0 4px; }
+    h2 { font-weight:normal; }
     .subtitle { color:var(--muted); font:14px Arial,sans-serif; }
-    button, input { font: 14px Arial,sans-serif; }
-    button {
-      border:0; border-radius:8px; padding:11px 16px; cursor:pointer;
-      background:#435d4b; color:white;
-    }
+    button,input { font:14px Arial,sans-serif; }
+    button { border:0; border-radius:8px; padding:11px 16px; cursor:pointer; background:#435d4b; color:white; }
     button.secondary { background:#eceee8; color:var(--ink); }
     button:disabled { opacity:.5; cursor:wait; }
     .panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); }
     .toolbar { padding:17px 20px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    input { border:1px solid var(--line); background:white; border-radius:7px; padding:10px 11px; color:var(--ink); width:100%; }
     .toolbar input { width:min(330px,100%); }
-    input {
-      border:1px solid var(--line); background:white; border-radius:7px;
-      padding:10px 11px; color:var(--ink); width:100%;
-    }
     .table-scroll { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; min-width:900px; font:13px Arial,sans-serif; }
     th { text-align:left; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; padding:15px 13px; border-bottom:1px solid var(--line); }
     td { padding:13px; border-bottom:1px solid var(--line); vertical-align:middle; }
     tr:last-child td { border-bottom:0; }
-    tbody tr { transition:background .15s; }
     tbody tr.status-not-started { background:#fffefa; }
     tbody tr.status-in-progress { background:#f0f5f7; }
     tbody tr.status-finished { background:#eff5ef; }
     .book-title { font-family:Georgia,serif; font-size:15px; }
     .book-author { color:var(--muted); margin-top:4px; }
     .date-input { min-width:132px; }
-    .pages { width:74px; }
-    .icon-button {
-      background:transparent; color:#53685a; padding:7px; border:1px solid var(--line);
-      border-radius:7px; font-size:17px; line-height:1;
-    }
     .status { display:inline-block; padding:5px 9px; border-radius:20px; font-size:11px; white-space:nowrap; }
     .status-not-started { background:#ecece8; color:#646a63; }
     .status-in-progress { background:var(--blue); color:var(--blue-ink); }
     .status-finished { background:var(--green); color:var(--green-ink); }
+    .icon-button { background:transparent; color:#53685a; padding:7px; border:1px solid var(--line); border-radius:7px; font-size:17px; line-height:1; }
     .empty { padding:50px 20px; text-align:center; color:var(--muted); }
     .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(30,38,32,.38); padding:20px; align-items:center; justify-content:center; }
     .modal-backdrop.open { display:flex; }
     .modal { width:min(480px,100%); padding:25px; }
-    .modal h2 { font-weight:normal; margin:0 0 20px; }
     .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
     .field { display:flex; flex-direction:column; gap:6px; font:12px Arial,sans-serif; color:var(--muted); }
     .field.full { grid-column:1/-1; }
     .modal-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:20px; }
     #message { min-height:20px; color:var(--muted); font:12px Arial,sans-serif; margin:12px 2px; }
+    #loginPanel { max-width:520px; margin:70px auto; padding:34px; text-align:center; }
+    #loginPanel h2 { margin:8px 0; font-size:28px; }
+    #loginPanel p { color:var(--muted); font:14px/1.6 Arial,sans-serif; }
+    #app { display:none; }
+    #accountBar { display:none; align-items:center; gap:12px; font:12px Arial,sans-serif; color:var(--muted); }
+    #accountEmail { max-width:230px; overflow:hidden; text-overflow:ellipsis; }
     @media(max-width:650px) {
-      .wrap { margin:25px auto; }
-      header { align-items:start; flex-direction:column; }
-      .form-grid { grid-template-columns:1fr; }
-      .field.full { grid-column:auto; }
+      .wrap { margin:25px auto; } header { align-items:start; flex-direction:column; }
+      .form-grid { grid-template-columns:1fr; } .field.full { grid-column:auto; }
+      #accountBar { align-self:stretch; }
     }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <header>
-      <div>
-        <div class="eyebrow">A little corner for your books</div>
-        <h1>My Reading Shelf</h1>
-        <div class="subtitle">Keep track of what you've read, what you're reading, and what's next.</div>
-      </div>
-      <button id="addBookBtn">＋ Add a book</button>
-    </header>
-
-    <section class="panel">
-      <div class="toolbar">
-        <div><strong id="bookCount">0 books</strong> <span class="subtitle">on your shelf</span></div>
-        <input id="search" type="search" placeholder="Search title or author…" aria-label="Search books">
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Book</th><th>Pages</th><th>Status</th><th>Started</th><th>Finished</th><th>Notes</th>
-            </tr>
-          </thead>
-          <tbody id="booksBody"></tbody>
-        </table>
-        <div id="emptyState" class="empty">Your shelf is waiting for its first book.</div>
-      </div>
+    <section id="loginPanel" class="panel">
+      <div class="eyebrow">A little corner for your books</div>
+      <h2>My Reading Shelf</h2>
+      <p>Sign in with the Google account that owns your Reading Tracker spreadsheet to open your personal library.</p>
+      <button id="signInBtn" disabled>Loading Google sign-in…</button>
+      <div id="loginMessage" role="status" class="subtitle" style="margin-top:16px"></div>
     </section>
-    <div id="message" role="status"></div>
+
+    <section id="app">
+      <header>
+        <div>
+          <div class="eyebrow">A little corner for your books</div>
+          <h1>My Reading Shelf</h1>
+          <div class="subtitle">Keep track of what you've read, what you're reading, and what's next.</div>
+        </div>
+        <div id="accountBar">
+          <span id="accountEmail"></span>
+          <button class="secondary" id="signOutBtn">Sign out</button>
+          <button id="addBookBtn">＋ Add a book</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div><strong id="bookCount">0 books</strong> <span class="subtitle">on your shelf</span></div>
+          <input id="search" type="search" placeholder="Search title or author…" aria-label="Search books">
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Book</th><th>Pages</th><th>Status</th><th>Started</th><th>Finished</th><th>Notes</th></tr></thead>
+            <tbody id="booksBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty">Your shelf is waiting for its first book.</div>
+        </div>
+      </section>
+      <div id="message" role="status"></div>
+    </section>
   </main>
 
   <div class="modal-backdrop" id="bookModal">
@@ -130,151 +125,299 @@
     </section>
   </div>
 
-  <script>
-    // Paste your deployed Apps Script web app URL here.
-    const API_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+<script>
+  /*
+   * CONFIGURATION: replace these two values before using the site.
+   * OAuth Client ID is public and belongs in frontend code; never add a client secret.
+   * Spreadsheet ID is the long value between /d/ and /edit in your Google Sheet URL.
+   */
+  const GOOGLE_CLIENT_ID = "898893838924-1sdo3ihnooi5e9ihepqaqmt9k711rfcu.apps.googleusercontent.com";
+  const SPREADSHEET_ID = "https://docs.google.com/spreadsheets/d/1ezBW4eqgl3FxWhSVACB_V9x3NppQSxP4YvEKOVBlkIc/edit";
 
-    let books = [];
-    const $ = (selector) => document.querySelector(selector);
+  // UX check only. Actual data protection is enforced by Google account permissions
+  // on the spreadsheet and by Google's OAuth token. Change this to your Gmail address.
+  const ALLOWED_EMAIL = "alix.voorthuyzen@gmail.com";
 
-    function setMessage(message) { $("#message").textContent = message || ""; }
+  const SHEET_NAME = "Books";
+  const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
+  const USERINFO_SCOPE = "https://www.googleapis.com/auth/userinfo.email";
+  let accessToken = null;
+  let tokenClient = null;
+  let currentEmail = "";
+  let books = [];
 
-    // JSONP avoids browser CORS preflight issues with a basic Apps Script prototype.
-    // This prototype endpoint is not private; see the setup notes before deploying it with real data.
-    function api(action, params = {}) {
-      return new Promise((resolve, reject) => {
-        if (!API_URL.startsWith("https://")) {
-          reject(new Error("Add your Apps Script web app URL to index.html first."));
-          return;
-        }
-        const callbackName = "readingTrackerCallback_" + Date.now() + "_" + Math.floor(Math.random()*10000);
-        const script = document.createElement("script");
-        const timeout = setTimeout(() => cleanup(new Error("The server took too long to respond.")), 15000);
-        function cleanup(error, data) {
-          clearTimeout(timeout);
-          delete window[callbackName];
-          script.remove();
-          error ? reject(error) : resolve(data);
-        }
-        window[callbackName] = data => cleanup(null, data);
-        const query = new URLSearchParams({ action, callback: callbackName, ...params });
-        script.src = API_URL + (API_URL.includes("?") ? "&" : "?") + query.toString();
-        script.onerror = () => cleanup(new Error("Could not contact the Apps Script endpoint."));
-        document.body.appendChild(script);
-      });
+  const $ = selector => document.querySelector(selector);
+  function setMessage(message) { $("#message").textContent = message || ""; }
+  function setLoginMessage(message) { $("#loginMessage").textContent = message || ""; }
+  function configReady() {
+    return !GOOGLE_CLIENT_ID.startsWith("PASTE_") &&
+      !SPREADSHEET_ID.startsWith("PASTE_") &&
+      !ALLOWED_EMAIL.startsWith("YOUR_");
+  }
+
+  window.addEventListener("load", () => {
+    if (!configReady()) {
+      $("#signInBtn").textContent = "Finish setup first";
+      setLoginMessage("Add your OAuth Client ID, spreadsheet ID, and Gmail address in the configuration section of this HTML file.");
+      return;
     }
-
-    function dateValue(value) {
-      if (!value) return "";
-      const d = new Date(value);
-      if (Number.isNaN(d.getTime())) return "";
-      return d.toISOString().slice(0,10);
-    }
-
-    function escapeHtml(value) {
-      return String(value ?? "").replace(/[&<>"']/g, c => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-      })[c]);
-    }
-
-    function getStatus(book) {
-      if (book.endDate) return "Finished";
-      if (book.startDate) return "In Progress";
-      return "Not Started";
-    }
-
-    function renderBooks() {
-      const term = $("#search").value.trim().toLowerCase();
-      const visible = books.filter(b => `${b.title} ${b.author}`.toLowerCase().includes(term));
-      $("#bookCount").textContent = `${books.length} ${books.length === 1 ? "book" : "books"}`;
-      $("#emptyState").style.display = visible.length ? "none" : "block";
-      $("#emptyState").textContent = books.length ? "No books match your search." : "Your shelf is waiting for its first book.";
-      $("#booksBody").innerHTML = visible.map(book => {
-        const status = getStatus(book);
-        const statusClass = status.toLowerCase().replaceAll(" ", "-");
-        return `<tr class="status-${statusClass}" data-id="${escapeHtml(book.id)}">
-          <td><div class="book-title">${escapeHtml(book.title)}</div><div class="book-author">${escapeHtml(book.author)}</div></td>
-          <td>${book.pages ? escapeHtml(book.pages) : "—"}</td>
-          <td><span class="status status-${statusClass}">${status}</span></td>
-          <td><input class="date-input" type="date" aria-label="Start date for ${escapeHtml(book.title)}" data-field="startDate" value="${dateValue(book.startDate)}"></td>
-          <td><input class="date-input" type="date" aria-label="Finish date for ${escapeHtml(book.title)}" data-field="endDate" value="${dateValue(book.endDate)}"></td>
-          <td><button class="icon-button" type="button" title="Book notes (coming next)" aria-label="Open notes for ${escapeHtml(book.title)}" data-notes="${escapeHtml(book.id)}">▤</button></td>
-        </tr>`;
-      }).join("");
-    }
-
-    async function loadBooks() {
-      setMessage("Loading your shelf…");
-      try {
-        const result = await api("list");
-        if (!result.ok) throw new Error(result.error || "Unable to load books.");
-        books = result.books || [];
-        renderBooks();
-        setMessage("");
-      } catch (error) {
-        setMessage(error.message);
-      }
-    }
-
-    $("#addBookBtn").addEventListener("click", () => {
-      $("#bookForm").reset();
-      $("#bookModal").classList.add("open");
-      $("#bookForm").elements.title.focus();
-    });
-    $("#cancelBtn").addEventListener("click", () => $("#bookModal").classList.remove("open"));
-    $("#bookModal").addEventListener("click", e => {
-      if (e.target.id === "bookModal") $("#bookModal").classList.remove("open");
-    });
-    $("#search").addEventListener("input", renderBooks);
-
-    $("#bookForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const form = new FormData(e.currentTarget);
-      const data = Object.fromEntries(form.entries());
-      if (data.pages && Number(data.pages) < 1) return setMessage("Page count must be at least 1.");
-      $("#saveBtn").disabled = true;
-      try {
-        const result = await api("add", {
-          title: data.title.trim(), author: data.author.trim(),
-          pages: data.pages, startDate: data.startDate, endDate: data.endDate
+    const waitForGoogle = setInterval(() => {
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        clearInterval(waitForGoogle);
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: SHEETS_SCOPE + " " + USERINFO_SCOPE,
+          callback: handleTokenResponse,
+          error_callback: error => setLoginMessage(error.message || "Google sign-in was cancelled.")
         });
-        if (!result.ok) throw new Error(result.error || "Could not save the book.");
-        $("#bookModal").classList.remove("open");
-        await loadBooks();
-        setMessage("Book added to your shelf.");
-      } catch (error) { setMessage(error.message); }
-      finally { $("#saveBtn").disabled = false; }
-    });
+        $("#signInBtn").disabled = false;
+        $("#signInBtn").textContent = "Continue with Google";
+      }
+    }, 100);
+    setTimeout(() => {
+      clearInterval(waitForGoogle);
+      if (!tokenClient && configReady()) {
+        setLoginMessage("Google sign-in could not load. Check your internet connection and refresh.");
+      }
+    }, 10000);
+  });
 
-    $("#booksBody").addEventListener("change", async e => {
-      const field = e.target.dataset.field;
-      if (!field) return;
-      const row = e.target.closest("tr");
-      const id = row.dataset.id;
-      const book = books.find(b => String(b.id) === id);
-      const startDate = field === "startDate" ? e.target.value : dateValue(book.startDate);
-      const endDate = field === "endDate" ? e.target.value : dateValue(book.endDate);
-      if (startDate && endDate && endDate < startDate) {
-        setMessage("The finish date can't be earlier than the start date.");
-        e.target.value = dateValue(book[field]);
+  $("#signInBtn").addEventListener("click", () => {
+    if (tokenClient) {
+      setLoginMessage("Connecting to Google…");
+      tokenClient.requestAccessToken({ prompt: "select_account" });
+    }
+  });
+
+  async function handleTokenResponse(response) {
+    if (response.error) {
+      setLoginMessage("Google authorization failed: " + response.error);
+      return;
+    }
+    accessToken = response.access_token;
+    try {
+      const userResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      if (!userResponse.ok) throw new Error("Google could not confirm the signed-in account.");
+      const user = await userResponse.json();
+      currentEmail = (user.email || "").toLowerCase();
+
+      if (currentEmail !== ALLOWED_EMAIL.toLowerCase()) {
+        signOut();
+        setLoginMessage("This reading tracker is configured for a different Google account.");
         return;
       }
-      e.target.disabled = true;
-      try {
-        const result = await api("updateDates", { id, startDate, endDate });
-        if (!result.ok) throw new Error(result.error || "Could not update dates.");
-        await loadBooks();
-        setMessage("Reading dates updated.");
-      } catch (error) { setMessage(error.message); }
-      finally { e.target.disabled = false; }
-    });
 
-    $("#booksBody").addEventListener("click", e => {
-      const button = e.target.closest("[data-notes]");
-      if (button) setMessage("The individual book-notes page is the next feature we'll add.");
-    });
+      $("#loginPanel").style.display = "none";
+      $("#app").style.display = "block";
+      $("#accountBar").style.display = "flex";
+      $("#accountEmail").textContent = currentEmail;
+      await loadBooks();
+    } catch (error) {
+      signOut();
+      setLoginMessage(error.message);
+    }
+  }
 
-    loadBooks();
-  </script>
+  function signOut() {
+    if (accessToken && window.google?.accounts?.oauth2) {
+      google.accounts.oauth2.revoke(accessToken, () => {});
+    }
+    accessToken = null;
+    currentEmail = "";
+    books = [];
+    $("#app").style.display = "none";
+    $("#accountBar").style.display = "none";
+    $("#loginPanel").style.display = "block";
+    $("#booksBody").innerHTML = "";
+    $("#bookCount").textContent = "0 books";
+    setMessage("");
+  }
+  $("#signOutBtn").addEventListener("click", signOut);
+
+  async function sheetsRequest(range, options = {}) {
+    if (!accessToken) throw new Error("Please sign in again.");
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range)}`;
+    const response = await fetch(url, {
+      method: options.method || "GET",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json"
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      signOut();
+      throw new Error("Your Google access expired. Please sign in again.");
+    }
+    if (!response.ok) {
+      throw new Error(data.error?.message || `Google Sheets error (${response.status}).`);
+    }
+    return data;
+  }
+
+  async function loadBooks() {
+    setMessage("Loading your shelf…");
+    try {
+      const result = await sheetsRequest(`${SHEET_NAME}!A2:I`);
+      const rows = result.values || [];
+      books = rows.filter(row => row[0]).map(row => ({
+        id: String(row[0] || ""),
+        title: String(row[1] || ""),
+        author: String(row[2] || ""),
+        pages: row[3] || "",
+        status: row[4] || "Not Started",
+        startDate: normalizeDate(row[5]),
+        endDate: normalizeDate(row[6]),
+        notes: row[7] || ""
+      }));
+      renderBooks();
+      setMessage("");
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
+  function normalizeDate(value) {
+    if (!value) return "";
+    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))) return String(value);
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0,10);
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    })[c]);
+  }
+
+  function getStatus(book) {
+    if (book.endDate) return "Finished";
+    if (book.startDate) return "In Progress";
+    return "Not Started";
+  }
+
+  function renderBooks() {
+    const term = $("#search").value.trim().toLowerCase();
+    const visible = books.filter(b => `${b.title} ${b.author}`.toLowerCase().includes(term));
+    $("#bookCount").textContent = `${books.length} ${books.length === 1 ? "book" : "books"}`;
+    $("#emptyState").style.display = visible.length ? "none" : "block";
+    $("#emptyState").textContent = books.length ? "No books match your search." : "Your shelf is waiting for its first book.";
+    $("#booksBody").innerHTML = visible.map(book => {
+      const status = getStatus(book);
+      const cls = status.toLowerCase().replaceAll(" ", "-");
+      return `<tr class="status-${cls}" data-id="${escapeHtml(book.id)}">
+        <td><div class="book-title">${escapeHtml(book.title)}</div><div class="book-author">${escapeHtml(book.author)}</div></td>
+        <td>${book.pages ? escapeHtml(book.pages) : "—"}</td>
+        <td><span class="status status-${cls}">${status}</span></td>
+        <td><input class="date-input" type="date" aria-label="Start date for ${escapeHtml(book.title)}" data-field="startDate" value="${escapeHtml(book.startDate)}"></td>
+        <td><input class="date-input" type="date" aria-label="Finish date for ${escapeHtml(book.title)}" data-field="endDate" value="${escapeHtml(book.endDate)}"></td>
+        <td><button class="icon-button" type="button" title="Book notes (coming next)" aria-label="Open notes for ${escapeHtml(book.title)}" data-notes="${escapeHtml(book.id)}">▤</button></td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function appendBook(book) {
+    const range = `${SHEET_NAME}!A:I`;
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ values: [[
+        book.id, book.title, book.author, book.pages, getStatus(book),
+        book.startDate, book.endDate, "", new Date().toISOString()
+      ]]})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) { signOut(); throw new Error("Your Google access expired. Please sign in again."); }
+    if (!response.ok) throw new Error(data.error?.message || "Could not add the book.");
+    return data;
+  }
+
+  async function updateBookDates(book, startDate, endDate) {
+    const rowIndex = books.findIndex(b => String(b.id) === String(book.id));
+    if (rowIndex < 0) throw new Error("Book not found. Refresh and try again.");
+    // Values begin at row 2, so the actual sheet row is array index + 2.
+    const sheetRow = rowIndex + 2;
+    const range = `${SHEET_NAME}!E${sheetRow}:G${sheetRow}`;
+    const status = endDate ? "Finished" : (startDate ? "In Progress" : "Not Started");
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`;
+    const response = await fetch(url, {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ values: [[status, startDate, endDate]] })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) { signOut(); throw new Error("Your Google access expired. Please sign in again."); }
+    if (!response.ok) throw new Error(data.error?.message || "Could not update the dates.");
+    return data;
+  }
+
+  $("#addBookBtn").addEventListener("click", () => {
+    $("#bookForm").reset();
+    $("#bookModal").classList.add("open");
+    $("#bookForm").elements.title.focus();
+  });
+  $("#cancelBtn").addEventListener("click", () => $("#bookModal").classList.remove("open"));
+  $("#bookModal").addEventListener("click", e => {
+    if (e.target.id === "bookModal") $("#bookModal").classList.remove("open");
+  });
+  $("#search").addEventListener("input", renderBooks);
+
+  $("#bookForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const data = Object.fromEntries(form.entries());
+    const pages = data.pages ? Number(data.pages) : "";
+    if (pages !== "" && (!Number.isInteger(pages) || pages < 1)) {
+      setMessage("Page count must be a positive whole number."); return;
+    }
+    if (data.startDate && data.endDate && data.endDate < data.startDate) {
+      setMessage("The finish date can't be earlier than the start date."); return;
+    }
+    $("#saveBtn").disabled = true;
+    try {
+      await appendBook({
+        id: crypto.randomUUID(), title: data.title.trim(), author: data.author.trim(),
+        pages, startDate: data.startDate, endDate: data.endDate
+      });
+      $("#bookModal").classList.remove("open");
+      await loadBooks();
+      setMessage("Book added to your shelf.");
+    } catch (error) { setMessage(error.message); }
+    finally { $("#saveBtn").disabled = false; }
+  });
+
+  $("#booksBody").addEventListener("change", async e => {
+    const field = e.target.dataset.field;
+    if (!field) return;
+    const row = e.target.closest("tr");
+    const book = books.find(b => String(b.id) === row.dataset.id);
+    if (!book) return;
+    const startDate = field === "startDate" ? e.target.value : book.startDate;
+    const endDate = field === "endDate" ? e.target.value : book.endDate;
+    if (startDate && endDate && endDate < startDate) {
+      setMessage("The finish date can't be earlier than the start date.");
+      e.target.value = book[field];
+      return;
+    }
+    e.target.disabled = true;
+    try {
+      await updateBookDates(book, startDate, endDate);
+      await loadBooks();
+      setMessage("Reading dates updated.");
+    } catch (error) {
+      setMessage(error.message);
+      e.target.value = book[field];
+    } finally { e.target.disabled = false; }
+  });
+
+  $("#booksBody").addEventListener("click", e => {
+    const button = e.target.closest("[data-notes]");
+    if (button) setMessage("We'll add the individual book-notes page next.");
+  });
+</script>
 </body>
 </html>
