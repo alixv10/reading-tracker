@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Reading Shelf</title>
+  <style>
+    :root {
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #303b34;
+      --muted: #788078;
+      --line: #e7e5dc;
+      --green: #dce9dd;
+      --green-ink: #345b40;
+      --blue: #e0eaf0;
+      --blue-ink: #35596b;
+      --shadow: 0 8px 28px rgba(48,59,52,.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .wrap { width: min(1180px, calc(100% - 36px)); margin: 42px auto; }
+    header { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:28px; }
+    .eyebrow { color:var(--muted); text-transform:uppercase; letter-spacing:.16em; font: 11px Arial,sans-serif; }
+    h1 { font-size: clamp(30px, 5vw, 46px); font-weight: normal; margin:8px 0 4px; }
+    .subtitle { color:var(--muted); font:14px Arial,sans-serif; }
+    button, input { font: 14px Arial,sans-serif; }
+    button {
+      border:0; border-radius:8px; padding:11px 16px; cursor:pointer;
+      background:#435d4b; color:white;
+    }
+    button.secondary { background:#eceee8; color:var(--ink); }
+    button:disabled { opacity:.5; cursor:wait; }
+    .panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); }
+    .toolbar { padding:17px 20px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    .toolbar input { width:min(330px,100%); }
+    input {
+      border:1px solid var(--line); background:white; border-radius:7px;
+      padding:10px 11px; color:var(--ink); width:100%;
+    }
+    .table-scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:900px; font:13px Arial,sans-serif; }
+    th { text-align:left; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; padding:15px 13px; border-bottom:1px solid var(--line); }
+    td { padding:13px; border-bottom:1px solid var(--line); vertical-align:middle; }
+    tr:last-child td { border-bottom:0; }
+    tbody tr { transition:background .15s; }
+    tbody tr.status-not-started { background:#fffefa; }
+    tbody tr.status-in-progress { background:#f0f5f7; }
+    tbody tr.status-finished { background:#eff5ef; }
+    .book-title { font-family:Georgia,serif; font-size:15px; }
+    .book-author { color:var(--muted); margin-top:4px; }
+    .date-input { min-width:132px; }
+    .pages { width:74px; }
+    .icon-button {
+      background:transparent; color:#53685a; padding:7px; border:1px solid var(--line);
+      border-radius:7px; font-size:17px; line-height:1;
+    }
+    .status { display:inline-block; padding:5px 9px; border-radius:20px; font-size:11px; white-space:nowrap; }
+    .status-not-started { background:#ecece8; color:#646a63; }
+    .status-in-progress { background:var(--blue); color:var(--blue-ink); }
+    .status-finished { background:var(--green); color:var(--green-ink); }
+    .empty { padding:50px 20px; text-align:center; color:var(--muted); }
+    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(30,38,32,.38); padding:20px; align-items:center; justify-content:center; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(480px,100%); padding:25px; }
+    .modal h2 { font-weight:normal; margin:0 0 20px; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+    .field { display:flex; flex-direction:column; gap:6px; font:12px Arial,sans-serif; color:var(--muted); }
+    .field.full { grid-column:1/-1; }
+    .modal-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:20px; }
+    #message { min-height:20px; color:var(--muted); font:12px Arial,sans-serif; margin:12px 2px; }
+    @media(max-width:650px) {
+      .wrap { margin:25px auto; }
+      header { align-items:start; flex-direction:column; }
+      .form-grid { grid-template-columns:1fr; }
+      .field.full { grid-column:auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">A little corner for your books</div>
+        <h1>My Reading Shelf</h1>
+        <div class="subtitle">Keep track of what you've read, what you're reading, and what's next.</div>
+      </div>
+      <button id="addBookBtn">＋ Add a book</button>
+    </header>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div><strong id="bookCount">0 books</strong> <span class="subtitle">on your shelf</span></div>
+        <input id="search" type="search" placeholder="Search title or author…" aria-label="Search books">
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Book</th><th>Pages</th><th>Status</th><th>Started</th><th>Finished</th><th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="booksBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty">Your shelf is waiting for its first book.</div>
+      </div>
+    </section>
+    <div id="message" role="status"></div>
+  </main>
+
+  <div class="modal-backdrop" id="bookModal">
+    <section class="panel modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Add a book to your shelf</h2>
+      <form id="bookForm">
+        <div class="form-grid">
+          <label class="field full">Title<input name="title" required maxlength="250"></label>
+          <label class="field full">Author<input name="author" maxlength="180"></label>
+          <label class="field">Number of pages<input name="pages" type="number" min="1" step="1"></label>
+          <label class="field">Start date<input name="startDate" type="date"></label>
+          <label class="field">Finish date<input name="endDate" type="date"></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" id="cancelBtn">Cancel</button>
+          <button type="submit" id="saveBtn">Save book</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    // Paste your deployed Apps Script web app URL here.
+    const API_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+    let books = [];
+    const $ = (selector) => document.querySelector(selector);
+
+    function setMessage(message) { $("#message").textContent = message || ""; }
+
+    // JSONP avoids browser CORS preflight issues with a basic Apps Script prototype.
+    // This prototype endpoint is not private; see the setup notes before deploying it with real data.
+    function api(action, params = {}) {
+      return new Promise((resolve, reject) => {
+        if (!API_URL.startsWith("https://")) {
+          reject(new Error("Add your Apps Script web app URL to index.html first."));
+          return;
+        }
+        const callbackName = "readingTrackerCallback_" + Date.now() + "_" + Math.floor(Math.random()*10000);
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => cleanup(new Error("The server took too long to respond.")), 15000);
+        function cleanup(error, data) {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          script.remove();
+          error ? reject(error) : resolve(data);
+        }
+        window[callbackName] = data => cleanup(null, data);
+        const query = new URLSearchParams({ action, callback: callbackName, ...params });
+        script.src = API_URL + (API_URL.includes("?") ? "&" : "?") + query.toString();
+        script.onerror = () => cleanup(new Error("Could not contact the Apps Script endpoint."));
+        document.body.appendChild(script);
+      });
+    }
+
+    function dateValue(value) {
+      if (!value) return "";
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toISOString().slice(0,10);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[c]);
+    }
+
+    function getStatus(book) {
+      if (book.endDate) return "Finished";
+      if (book.startDate) return "In Progress";
+      return "Not Started";
+    }
+
+    function renderBooks() {
+      const term = $("#search").value.trim().toLowerCase();
+      const visible = books.filter(b => `${b.title} ${b.author}`.toLowerCase().includes(term));
+      $("#bookCount").textContent = `${books.length} ${books.length === 1 ? "book" : "books"}`;
+      $("#emptyState").style.display = visible.length ? "none" : "block";
+      $("#emptyState").textContent = books.length ? "No books match your search." : "Your shelf is waiting for its first book.";
+      $("#booksBody").innerHTML = visible.map(book => {
+        const status = getStatus(book);
+        const statusClass = status.toLowerCase().replaceAll(" ", "-");
+        return `<tr class="status-${statusClass}" data-id="${escapeHtml(book.id)}">
+          <td><div class="book-title">${escapeHtml(book.title)}</div><div class="book-author">${escapeHtml(book.author)}</div></td>
+          <td>${book.pages ? escapeHtml(book.pages) : "—"}</td>
+          <td><span class="status status-${statusClass}">${status}</span></td>
+          <td><input class="date-input" type="date" aria-label="Start date for ${escapeHtml(book.title)}" data-field="startDate" value="${dateValue(book.startDate)}"></td>
+          <td><input class="date-input" type="date" aria-label="Finish date for ${escapeHtml(book.title)}" data-field="endDate" value="${dateValue(book.endDate)}"></td>
+          <td><button class="icon-button" type="button" title="Book notes (coming next)" aria-label="Open notes for ${escapeHtml(book.title)}" data-notes="${escapeHtml(book.id)}">▤</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function loadBooks() {
+      setMessage("Loading your shelf…");
+      try {
+        const result = await api("list");
+        if (!result.ok) throw new Error(result.error || "Unable to load books.");
+        books = result.books || [];
+        renderBooks();
+        setMessage("");
+      } catch (error) {
+        setMessage(error.message);
+      }
+    }
+
+    $("#addBookBtn").addEventListener("click", () => {
+      $("#bookForm").reset();
+      $("#bookModal").classList.add("open");
+      $("#bookForm").elements.title.focus();
+    });
+    $("#cancelBtn").addEventListener("click", () => $("#bookModal").classList.remove("open"));
+    $("#bookModal").addEventListener("click", e => {
+      if (e.target.id === "bookModal") $("#bookModal").classList.remove("open");
+    });
+    $("#search").addEventListener("input", renderBooks);
+
+    $("#bookForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const form = new FormData(e.currentTarget);
+      const data = Object.fromEntries(form.entries());
+      if (data.pages && Number(data.pages) < 1) return setMessage("Page count must be at least 1.");
+      $("#saveBtn").disabled = true;
+      try {
+        const result = await api("add", {
+          title: data.title.trim(), author: data.author.trim(),
+          pages: data.pages, startDate: data.startDate, endDate: data.endDate
+        });
+        if (!result.ok) throw new Error(result.error || "Could not save the book.");
+        $("#bookModal").classList.remove("open");
+        await loadBooks();
+        setMessage("Book added to your shelf.");
+      } catch (error) { setMessage(error.message); }
+      finally { $("#saveBtn").disabled = false; }
+    });
+
+    $("#booksBody").addEventListener("change", async e => {
+      const field = e.target.dataset.field;
+      if (!field) return;
+      const row = e.target.closest("tr");
+      const id = row.dataset.id;
+      const book = books.find(b => String(b.id) === id);
+      const startDate = field === "startDate" ? e.target.value : dateValue(book.startDate);
+      const endDate = field === "endDate" ? e.target.value : dateValue(book.endDate);
+      if (startDate && endDate && endDate < startDate) {
+        setMessage("The finish date can't be earlier than the start date.");
+        e.target.value = dateValue(book[field]);
+        return;
+      }
+      e.target.disabled = true;
+      try {
+        const result = await api("updateDates", { id, startDate, endDate });
+        if (!result.ok) throw new Error(result.error || "Could not update dates.");
+        await loadBooks();
+        setMessage("Reading dates updated.");
+      } catch (error) { setMessage(error.message); }
+      finally { e.target.disabled = false; }
+    });
+
+    $("#booksBody").addEventListener("click", e => {
+      const button = e.target.closest("[data-notes]");
+      if (button) setMessage("The individual book-notes page is the next feature we'll add.");
+    });
+
+    loadBooks();
+  </script>
+</body>
+</html>
