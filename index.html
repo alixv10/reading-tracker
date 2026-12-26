@@ -106,6 +106,8 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 <label class="field full">Last name<input name="newLast" maxlength="100"></label>
 </div>
 <label class="field">Number of pages<input name="pages" type="number" min="1" step="1"></label>
+<label class="field">Series name (optional)<input name="seriesName" maxlength="150" placeholder="e.g. The Stormlight Archive"></label>
+<label class="field">Book number<input name="seriesNumber" type="number" min="0" step="any" placeholder="e.g. 2.5"></label>
 <label class="field">Start date<input name="startDate" type="date"></label>
 <label class="field">Finish date<input name="endDate" type="date"></label>
 </div><div class="modal-actions"><button type="button" class="secondary" id="cancelBtn">Cancel</button><button type="submit" id="saveBtn">Save book</button></div></form>
@@ -118,6 +120,8 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
    <label class="field full">Title<input name="title" required maxlength="250"></label>
    <label class="field full">Author<select name="authorId" id="editAuthorSelect" required></select></label>
    <label class="field full">Page count<input name="pages" type="number" min="1" step="1"></label>
+   <label class="field">Series name (optional)<input name="seriesName" maxlength="150"></label>
+   <label class="field">Book number<input name="seriesNumber" type="number" min="0" step="any" placeholder="e.g. 2.5"></label>
   </div><div class="modal-actions"><button type="button" class="secondary" id="editCancelBtn">Cancel</button><button type="submit" id="editSaveBtn">Save changes</button></div></form>
  </section>
 </div>
@@ -178,8 +182,8 @@ $("#signOutBtn").addEventListener("click",signOut);
 
 async function sheetsRequest(range,options={}){
  if(!accessToken)throw new Error("Please sign in again.");
- const query = options.method === "PUT" ? "?valueInputOption=RAW" : "";
- const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range).replace(/%3A/gi, ":")}${query}`;
+ const query=options.method==="PUT"?"?valueInputOption=RAW":"";
+ const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range).replace(/%3A/gi, ":")}${query}`;
  const r=await fetch(url,{method:options.method||"GET",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:options.body?JSON.stringify(options.body):undefined});
  const data=await r.json().catch(()=>({}));
  if(r.status===401){signOut();throw new Error("Your Google access expired. Please sign in again.");}
@@ -197,7 +201,7 @@ async function loadLibrary(){
  setMessage("Loading your library…");
  try{
   const [bookResult,authorResult]=await Promise.all([
-   sheetsRequest(`${BOOKS_SHEET}!A2:I`),sheetsRequest(`${AUTHORS_SHEET}!A2:E`)
+   sheetsRequest(`${BOOKS_SHEET}!A2:K`),sheetsRequest(`${AUTHORS_SHEET}!A2:E`)
   ]);
   try {
    const settingsResult=await sheetsRequest(`${SETTINGS_SHEET}!A2:B`);
@@ -206,7 +210,7 @@ async function loadLibrary(){
   } catch(settingsError) { console.warn("Settings tab not found yet. Create a Settings tab to save your annual goal.",settingsError); }
   authors=(authorResult.values||[]).filter(r=>r[0]).map((r,i)=>({id:String(r[0]),first:String(r[1]||""),middle:String(r[2]||""),last:String(r[3]||""),sortName:String(r[4]||""),sheetRow:i+2}));
   const authorById=new Map(authors.map(a=>[a.id,a]));
-  books=(bookResult.values||[]).map((r,i)=>({sheetRow:i+2,id:String(r[0]||""),title:String(r[1]||""),authorId:String(r[2]||""),pages:r[3]||"",status:String(r[4]||""),startDate:normalizeDate(r[5]),endDate:normalizeDate(r[6]),notes:r[7]||"",createdAt:r[8]||""})).filter(b=>b.id).map(b=>({...b,authorName:authorById.has(b.authorId)?authorFullName(authorById.get(b.authorId)):"Unknown author"}));
+  books=(bookResult.values||[]).map((r,i)=>({sheetRow:i+2,id:String(r[0]||""),title:String(r[1]||""),authorId:String(r[2]||""),pages:r[3]||"",status:String(r[4]||""),startDate:normalizeDate(r[5]),endDate:normalizeDate(r[6]),notes:r[7]||"",createdAt:r[8]||"",seriesName:String(r[9]||""),seriesNumber:r[10]??""})).filter(b=>b.id).map(b=>({...b,authorName:authorById.has(b.authorId)?authorFullName(authorById.get(b.authorId)):"Unknown author"}));
   authors.sort((a,b)=>authorSortName(a).localeCompare(authorSortName(b),undefined,{sensitivity:"base"}));
   renderBooks();setMessage("");
  }catch(e){setMessage(e.message);}
@@ -227,7 +231,18 @@ function renderBooks(){
  $("#emptyState").style.display=matchingAuthors.length?"none":"block";
  $("#emptyState").textContent=books.length?(activeFilter==="reading"?"You're not currently reading any books.":activeFilter==="finished"?"You haven't completed any books yet.":"No books match your search."):"Your shelf is waiting for its first book.";
  $("#authorList").innerHTML=matchingAuthors.map(a=>{
-  const group=visible.filter(b=>b.authorId===a.id).sort((x,y)=>x.title.localeCompare(y.title,undefined,{sensitivity:"base"}));
+  const authorBooks=visible.filter(b=>b.authorId===a.id);
+  const sortItems=new Map();
+  authorBooks.forEach(b=>{
+   const series=b.seriesName.trim();
+   const key=series?"series:"+series.toLocaleLowerCase():"book:"+b.id;
+   if(!sortItems.has(key))sortItems.set(key,{label:series||b.title,series:!!series,books:[]});
+   sortItems.get(key).books.push(b);
+  });
+  const group=[...sortItems.values()].sort((x,y)=>x.label.localeCompare(y.label,undefined,{sensitivity:"base"})).flatMap(item=>item.books.sort((x,y)=>{
+   if(item.series){const xn=Number(x.seriesNumber),yn=Number(y.seriesNumber);const xv=x.seriesNumber!==""&&Number.isFinite(xn),yv=y.seriesNumber!==""&&Number.isFinite(yn);if(xv&&yv&&xn!==yn)return xn-yn;if(xv!==yv)return xv?-1:1;}
+   return x.title.localeCompare(y.title,undefined,{sensitivity:"base"});
+  }));
   const isOpen=expandedAuthors.has(a.id);
   return `<section class="author-card">
    <button class="author-toggle" type="button" data-author="${escapeHtml(a.id)}" aria-expanded="${isOpen}">
@@ -236,7 +251,7 @@ function renderBooks(){
    ${isOpen?`<div class="book-list">${group.map(b=>{
     const status=getStatus(b),cls=statusClass(status);
     return `<article class="book status-${cls}" data-id="${escapeHtml(b.id)}">
-     <div><div class="book-title">${escapeHtml(b.title)}</div><div class="book-meta">${b.pages?escapeHtml(b.pages)+" pages":"Page count not set"}</div></div>
+     <div><div class="book-title">${escapeHtml(b.title)}</div><div class="book-meta">${[b.pages?escapeHtml(b.pages)+" pages":"Page count not set",b.seriesName?escapeHtml(b.seriesName):""].filter(Boolean).join(" · ")}</div></div>
      <div>${b.pages?escapeHtml(b.pages):"—"}</div>
      <div class="status-cell"><span class="status status-${cls}">${status}</span></div>
      <input class="date-input" type="date" aria-label="Start date for ${escapeHtml(b.title)}" data-field="startDate" value="${escapeHtml(b.startDate)}">
@@ -259,7 +274,7 @@ $("#search").addEventListener("input",renderBooks);
 
 function makeId(prefix,items){const nums=items.map(x=>Number(String(x.id).replace(prefix,""))).filter(Number.isFinite);return prefix+String(Math.max(0,...nums)+1).padStart(3,"0");}
 async function appendRow(sheet,values){
- const range=`${sheet}!A:${sheet==="Books"?"I":"E"}`;
+ const range=`${sheet}!A:${sheet==="Books"?"K":"E"}`;
  const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range).replace(/%3A/gi, ":")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
  const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({values:[values]})});
  const d=await r.json().catch(()=>({}));if(r.status===401){signOut();throw new Error("Your Google access expired. Please sign in again.");}if(!r.ok)throw new Error(d.error?.message||`Could not add a row to ${sheet}.`);return d;
@@ -297,7 +312,10 @@ $("#bookForm").addEventListener("submit",async e=>{
    const a=await createAuthor(first,middle,last);authorId=a.id;
   }
   if(!authorId)throw new Error("Please choose an author.");
-  await appendRow(BOOKS_SHEET,[crypto.randomUUID(),d.title.trim(),authorId,pages,d.endDate?"Finished":(d.startDate?"In Progress":"Not Started"),d.startDate,d.endDate,"",new Date().toISOString()]);
+  const seriesName=(d.seriesName||"").trim(),seriesNumber=d.seriesNumber===""?"":Number(d.seriesNumber);
+  if(seriesName&&seriesNumber==="")throw new Error("Enter a series number, or leave the series name blank.");
+  if(!seriesName&&seriesNumber!=="")throw new Error("Enter a series name for the series number.");
+  await appendRow(BOOKS_SHEET,[crypto.randomUUID(),d.title.trim(),authorId,pages,d.endDate?"Finished":(d.startDate?"In Progress":"Not Started"),d.startDate,d.endDate,"",new Date().toISOString(),seriesName,seriesNumber]);
   $("#bookModal").classList.remove("open");await loadLibrary();expandedAuthors.add(authorId);renderBooks();setMessage("Book added to your shelf.");
  }catch(err){setMessage(err.message);}finally{$("#saveBtn").disabled=false;}
 });
@@ -384,7 +402,7 @@ $("#authorList").addEventListener("click",e=>{
 function openEditBook(id){
  const b=books.find(x=>x.id===id);if(!b)return;
  editingBookId=id;refreshEditAuthorSelect(b.authorId);
- const f=$("#editForm");f.elements.title.value=b.title;f.elements.pages.value=b.pages||"";
+ const f=$("#editForm");f.elements.title.value=b.title;f.elements.pages.value=b.pages||"";f.elements.seriesName.value=b.seriesName||"";f.elements.seriesNumber.value=b.seriesNumber??"";
  $("#editModal").classList.add("open");f.elements.title.focus();
 }
 function refreshEditAuthorSelect(selected){
@@ -400,7 +418,11 @@ $("#editForm").addEventListener("submit",async e=>{
  if(pages!==""&&(!Number.isInteger(pages)||pages<1)){setMessage("Page count must be a positive whole number.");return;}
  $("#editSaveBtn").disabled=true;
  try{
+  const seriesName=(d.seriesName||"").trim(),seriesNumber=d.seriesNumber===""?"":Number(d.seriesNumber);
+  if(seriesName&&seriesNumber==="")throw new Error("Enter a series number, or leave the series name blank.");
+  if(!seriesName&&seriesNumber!=="")throw new Error("Enter a series name for the series number.");
   await sheetsRequest(`${BOOKS_SHEET}!B${b.sheetRow}:D${b.sheetRow}`,{method:"PUT",body:{values:[[d.title.trim(),d.authorId,pages]]}});
+  await sheetsRequest(`${BOOKS_SHEET}!J${b.sheetRow}:K${b.sheetRow}`,{method:"PUT",body:{values:[[seriesName,seriesNumber]]}});
   const wasOpen=expandedAuthors.has(b.authorId);expandedAuthors.add(d.authorId);
   $("#editModal").classList.remove("open");await loadLibrary();if(wasOpen)expandedAuthors.add(b.authorId);expandedAuthors.add(d.authorId);renderBooks();setMessage("Book details updated.");
  }catch(err){setMessage(err.message);}finally{$("#editSaveBtn").disabled=false;}
