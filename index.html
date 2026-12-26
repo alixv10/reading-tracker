@@ -62,8 +62,7 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 <div id="loginMessage" role="status" class="subtitle" style="margin-top:16px"></div>
 </section>
 <section id="app">
-<header><div><div class="eyebrow">A little corner for your books</div><h1>My Reading Shelf</h1>
-</div>
+<header><div><div class="eyebrow">A little corner for your books</div><h1>My Reading Shelf</h1></div>
 <div id="accountBar"><span id="accountEmail"></span><button class="secondary" id="signOutBtn">Sign out</button></div></header>
 <nav class="page-nav"><button class="nav-btn active" data-page="shelf">My Shelf</button><button class="nav-btn" data-page="stats">Reading Stats</button><button id="addBookBtn">＋ Add a book</button></nav>
 <section id="shelfPage" class="page-view panel">
@@ -179,7 +178,7 @@ $("#signOutBtn").addEventListener("click",signOut);
 
 async function sheetsRequest(range,options={}){
  if(!accessToken)throw new Error("Please sign in again.");
- const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range)}`;
+ const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range).replace(/%3A/gi, ":")}`;
  const r=await fetch(url,{method:options.method||"GET",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:options.body?JSON.stringify(options.body):undefined});
  const data=await r.json().catch(()=>({}));
  if(r.status===401){signOut();throw new Error("Your Google access expired. Please sign in again.");}
@@ -260,7 +259,7 @@ $("#search").addEventListener("input",renderBooks);
 function makeId(prefix,items){const nums=items.map(x=>Number(String(x.id).replace(prefix,""))).filter(Number.isFinite);return prefix+String(Math.max(0,...nums)+1).padStart(3,"0");}
 async function appendRow(sheet,values){
  const range=`${sheet}!A:${sheet==="Books"?"I":"E"}`;
- const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+ const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}/values/${encodeURIComponent(range).replace(/%3A/gi, ":")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
  const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({values:[values]})});
  const d=await r.json().catch(()=>({}));if(r.status===401){signOut();throw new Error("Your Google access expired. Please sign in again.");}if(!r.ok)throw new Error(d.error?.message||`Could not add a row to ${sheet}.`);return d;
 }
