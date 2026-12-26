@@ -40,6 +40,15 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 #loginPanel{max-width:520px;margin:70px auto;padding:34px;text-align:center}#loginPanel h2{margin:8px 0;font-size:28px}#loginPanel p{color:var(--muted);font:14px/1.6 Arial,sans-serif}
 #app{display:none}#accountBar{display:none;align-items:center;gap:12px;font:12px Arial,sans-serif;color:var(--muted)}#accountEmail{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .small-note{font:11px Arial,sans-serif;color:var(--muted);padding:0 20px 12px}
+
+.page-nav{display:flex;gap:8px;margin-bottom:16px;align-items:center}.nav-btn{background:transparent;color:var(--muted);padding:10px 14px}.nav-btn.active{background:#e6ebe4;color:var(--ink)}.page-nav #addBookBtn{margin-left:auto}
+.page-view{margin-bottom:20px}.stats-heading{margin:18px 0}.stats-heading h2{font-size:32px;margin:8px 0}
+.goal-panel{padding:22px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-bottom:18px}.goal-number{font-size:34px;margin:7px 0}.goal-controls{display:flex;align-items:end;gap:10px}.goal-controls .field{min-width:150px}.progress-track{grid-column:1/-1;height:11px;background:#e9e9e2;border-radius:20px;overflow:hidden}.progress-track div{height:100%;width:0;background:#66836b;border-radius:20px;transition:width .25s}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat-card{padding:18px}.stat-label{font:11px Arial,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.stat-value{font-size:28px;margin-top:8px}.stat-detail{font:12px Arial,sans-serif;color:var(--muted);margin-top:5px}
+.yearly-panel{padding:22px}.yearly-panel h3{font-weight:normal;margin:0 0 18px}.year-chart{display:flex;gap:14px;align-items:end;min-height:180px;overflow-x:auto;padding:8px 4px 0}.year-column{min-width:48px;flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:end;height:160px;gap:7px}.year-count{font:12px Arial,sans-serif;color:var(--muted)}.year-bar-wrap{height:115px;width:100%;display:flex;align-items:end;justify-content:center}.year-bar{width:min(32px,75%);min-height:2px;background:#8da591;border-radius:5px 5px 0 0}.year-label{font:11px Arial,sans-serif;color:var(--muted)}
+.icon-button.edit-book{font-size:14px}.book{grid-template-columns:minmax(150px,1fr) 55px 110px 125px 125px 34px 34px}
+@media(max-width:800px){.stats-grid{grid-template-columns:repeat(2,1fr)}.book{grid-template-columns:minmax(120px,1fr) 48px 1fr 1fr 32px 32px}.book .status-cell{display:none}}
+@media(max-width:650px){.goal-panel{grid-template-columns:1fr}.goal-controls{align-items:end}.progress-track{grid-column:auto}.stats-grid{grid-template-columns:repeat(2,1fr)}.page-nav{flex-wrap:wrap}.page-nav #addBookBtn{margin-left:auto}.book{grid-template-columns:minmax(100px,1fr) 40px 1fr 1fr 30px 30px}.book .date-input{font-size:10px;padding:7px 2px}}
 @media(max-width:800px){.book{grid-template-columns:minmax(150px,1fr) 55px 100px 120px 120px 36px;gap:7px}.book-list{padding-left:8px}.author-list{padding-left:12px;padding-right:12px}.toolbar{padding:14px}}
 @media(max-width:650px){.wrap{margin:25px auto}header{align-items:start;flex-direction:column}#accountBar{align-self:stretch;flex-wrap:wrap}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.book{grid-template-columns:minmax(140px,1fr) 48px 1fr 1fr 34px}.book .status-cell{display:none}.book .date-input{min-width:0}.book-list{padding-left:0}.author-name{font-size:15px}}
 </style>
@@ -54,9 +63,10 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 </section>
 <section id="app">
 <header><div><div class="eyebrow">A little corner for your books</div><h1>My Reading Shelf</h1>
-<div class="subtitle">Browse your collection by author, and keep track of your reading.</div></div>
-<div id="accountBar"><span id="accountEmail"></span><button class="secondary" id="signOutBtn">Sign out</button><button id="addBookBtn">＋ Add a book</button></div></header>
-<section class="panel">
+</div>
+<div id="accountBar"><span id="accountEmail"></span><button class="secondary" id="signOutBtn">Sign out</button></div></header>
+<nav class="page-nav"><button class="nav-btn active" data-page="shelf">My Shelf</button><button class="nav-btn" data-page="stats">Reading Stats</button><button id="addBookBtn">＋ Add a book</button></nav>
+<section id="shelfPage" class="page-view panel">
 <div class="toolbar">
 <div class="toolbar-left"><div><strong id="bookCount">0 books</strong> <span class="subtitle">in your library</span></div>
 <div class="filters" role="group" aria-label="Filter books">
@@ -69,6 +79,16 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 <div id="authorList" class="author-list"></div>
 <div id="emptyState" class="empty" style="display:none">Your shelf is waiting for its first book.</div>
 <div class="small-note">Authors are listed alphabetically by last name. Each author can be expanded independently.</div>
+</section>
+<section id="statsPage" class="page-view" style="display:none">
+ <div class="stats-heading"><div><div class="eyebrow">Your reading journey</div><h2>Reading Stats</h2><div class="subtitle">A little look at what you've been reading.</div></div></div>
+ <div class="goal-panel panel">
+  <div><div class="eyebrow">Your yearly goal</div><div class="goal-number" id="goalProgress">0 / 0</div><div class="subtitle" id="goalCaption">Set a goal for this year.</div></div>
+  <div class="goal-controls"><label class="field">Books to read this year<input id="goalInput" type="number" min="0" step="1" value="30"></label><button id="saveGoalBtn">Save goal</button></div>
+  <div class="progress-track"><div id="goalBar"></div></div>
+ </div>
+ <div class="stats-grid" id="statsCards"></div>
+ <section class="panel yearly-panel"><h3>Books completed each year</h3><div id="yearChart" class="year-chart"></div></section>
 </section>
 <div id="message" role="status"></div>
 </section>
@@ -92,6 +112,16 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 </div><div class="modal-actions"><button type="button" class="secondary" id="cancelBtn">Cancel</button><button type="submit" id="saveBtn">Save book</button></div></form>
 </section>
 </div>
+<div class="modal-backdrop" id="editModal">
+ <section class="panel modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <h2 id="editModalTitle">Edit book details</h2>
+  <form id="editForm"><div class="form-grid">
+   <label class="field full">Title<input name="title" required maxlength="250"></label>
+   <label class="field full">Author<select name="authorId" id="editAuthorSelect" required></select></label>
+   <label class="field full">Page count<input name="pages" type="number" min="1" step="1"></label>
+  </div><div class="modal-actions"><button type="button" class="secondary" id="editCancelBtn">Cancel</button><button type="submit" id="editSaveBtn">Save changes</button></div></form>
+ </section>
+</div>
 
 <script>
 /*
@@ -108,10 +138,12 @@ input,select{border:1px solid var(--line);background:white;border-radius:7px;pad
 
 const BOOKS_SHEET = "Books";
 const AUTHORS_SHEET = "Authors";
+const SETTINGS_SHEET = "Settings";
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const USERINFO_SCOPE = "https://www.googleapis.com/auth/userinfo.email";
 let accessToken = null, tokenClient = null, currentEmail = "";
 let books = [], authors = [], expandedAuthors = new Set(), activeFilter = "all";
+let annualGoal = 30, editingBookId = null;
 const $ = s => document.querySelector(s);
 function setMessage(s){$("#message").textContent=s||""}
 function setLoginMessage(s){$("#loginMessage").textContent=s||""}
@@ -167,6 +199,11 @@ async function loadLibrary(){
   const [bookResult,authorResult]=await Promise.all([
    sheetsRequest(`${BOOKS_SHEET}!A2:I`),sheetsRequest(`${AUTHORS_SHEET}!A2:E`)
   ]);
+  try {
+   const settingsResult=await sheetsRequest(`${SETTINGS_SHEET}!A2:B`);
+   const goalRow=(settingsResult.values||[]).find(r=>r[0]==="AnnualReadingGoal");
+   if(goalRow&&Number.isFinite(Number(goalRow[1])))annualGoal=Math.max(0,Number(goalRow[1]));
+  } catch(settingsError) { console.warn("Settings tab not found yet. Create a Settings tab to save your annual goal.",settingsError); }
   authors=(authorResult.values||[]).filter(r=>r[0]).map((r,i)=>({id:String(r[0]),first:String(r[1]||""),middle:String(r[2]||""),last:String(r[3]||""),sortName:String(r[4]||""),sheetRow:i+2}));
   const authorById=new Map(authors.map(a=>[a.id,a]));
   books=(bookResult.values||[]).map((r,i)=>({sheetRow:i+2,id:String(r[0]||""),title:String(r[1]||""),authorId:String(r[2]||""),pages:r[3]||"",status:String(r[4]||""),startDate:normalizeDate(r[5]),endDate:normalizeDate(r[6]),notes:r[7]||"",createdAt:r[8]||""})).filter(b=>b.id).map(b=>({...b,authorName:authorById.has(b.authorId)?authorFullName(authorById.get(b.authorId)):"Unknown author"}));
@@ -204,6 +241,7 @@ function renderBooks(){
      <div class="status-cell"><span class="status status-${cls}">${status}</span></div>
      <input class="date-input" type="date" aria-label="Start date for ${escapeHtml(b.title)}" data-field="startDate" value="${escapeHtml(b.startDate)}">
      <input class="date-input" type="date" aria-label="Finish date for ${escapeHtml(b.title)}" data-field="endDate" value="${escapeHtml(b.endDate)}">
+     <button class="icon-button edit-book" type="button" title="Edit book" aria-label="Edit ${escapeHtml(b.title)}" data-edit="${escapeHtml(b.id)}">✎</button>
      <button class="icon-button" type="button" title="Book notes (not configured yet)" aria-label="Book notes for ${escapeHtml(b.title)}" data-notes="${escapeHtml(b.id)}">▤</button>
     </article>`;
    }).join("")}</div>`:""}
@@ -269,6 +307,64 @@ async function updateBookDates(book,startDate,endDate){
  const range=`${BOOKS_SHEET}!E${book.sheetRow}:G${book.sheetRow}`;
  await sheetsRequest(range,{method:"PUT",body:{values:[[status,startDate,endDate]]}});
 }
+function showPage(page){
+ const isStats=page==="stats";
+ $("#shelfPage").style.display=isStats?"none":"block";
+ $("#statsPage").style.display=isStats?"block":"none";
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(isStats)renderStats();
+}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function completedBooks(){return books.filter(b=>b.endDate);}
+function durationDays(b){
+ if(!b.startDate||!b.endDate)return null;
+ const start=new Date(b.startDate+"T00:00:00Z"),end=new Date(b.endDate+"T00:00:00Z");
+ const days=Math.round((end-start)/86400000)+1;
+ return days>0?days:null;
+}
+function renderStats(){
+ const year=new Date().getFullYear(),done=completedBooks();
+ const thisYear=done.filter(b=>Number(b.endDate.slice(0,4))===year);
+ const durations=done.map(b=>({book:b,days:durationDays(b)})).filter(x=>x.days!==null);
+ const fastest=durations.slice().sort((a,b)=>a.days-b.days)[0];
+ const totalPages=done.reduce((sum,b)=>sum+(Number(b.pages)||0),0);
+ const average=durations.length?durations.reduce((sum,x)=>sum+x.days,0)/durations.length:null;
+ const pct=annualGoal>0?Math.min(100,thisYear.length/annualGoal*100):0;
+ $("#goalInput").value=annualGoal;
+ $("#goalProgress").textContent=`${thisYear.length} / ${annualGoal||"—"}`;
+ $("#goalCaption").textContent=annualGoal?`${Math.max(0,annualGoal-thisYear.length)} books to go · ${Math.round(pct)}% of your ${year} goal`:`You've read ${thisYear.length} books in ${year}. Set a goal to track your progress.`;
+ $("#goalBar").style.width=pct+"%";
+ const cards=[
+  ["Books completed",done.length,"Across your whole library"],
+  ["Completed this year",thisYear.length,`In ${year}`],
+  ["Fastest read",fastest?`${fastest.days} day${fastest.days===1?"":"s"}`:"—",fastest?fastest.book.title:"Add start and finish dates to calculate"],
+  ["Average reading time",average?`${average.toFixed(1)} days`:"—","For books with both dates"],
+  ["Pages completed",totalPages.toLocaleString(),"Based on entered page counts"],
+  ["Currently reading",books.filter(b=>getStatus(b)==="In Progress").length,"Books with a start date"],
+  ["Finished with dates",durations.length,"Used for reading-speed stats"],
+  ["Books in collection",books.length,"All authors and titles"]
+ ];
+ $("#statsCards").innerHTML=cards.map(c=>`<div class="panel stat-card"><div class="stat-label">${escapeHtml(c[0])}</div><div class="stat-value">${escapeHtml(c[1])}</div><div class="stat-detail">${escapeHtml(c[2])}</div></div>`).join("");
+ const byYear={};done.forEach(b=>{const y=b.endDate.slice(0,4);if(y)byYear[y]=(byYear[y]||0)+1;});
+ const years=Object.keys(byYear).sort((a,b)=>Number(a)-Number(b));
+ if(!years.includes(String(year)))years.push(String(year));
+ const max=Math.max(1,...years.map(y=>byYear[y]||0));
+ $("#yearChart").innerHTML=years.sort((a,b)=>Number(a)-Number(b)).map(y=>{const n=byYear[y]||0;return `<div class="year-column"><div class="year-count">${n}</div><div class="year-bar-wrap"><div class="year-bar" style="height:${Math.max(2,n/max*100)}%"></div></div><div class="year-label">${y}</div></div>`;}).join("");
+}
+$("#saveGoalBtn").addEventListener("click",async()=>{
+ const n=Number($("#goalInput").value);
+ if(!Number.isInteger(n)||n<0){setMessage("Enter a whole-number reading goal of zero or more.");return;}
+ $("#saveGoalBtn").disabled=true;
+ try{
+  const data=await sheetsRequest(`${SETTINGS_SHEET}!A2:B`);
+  const rows=data.values||[],index=rows.findIndex(r=>r[0]==="AnnualReadingGoal");
+  if(index>=0)await sheetsRequest(`${SETTINGS_SHEET}!A${index+2}:B${index+2}`,{method:"PUT",body:{values:[["AnnualReadingGoal",n]]}});
+  else await appendRow(SETTINGS_SHEET,["AnnualReadingGoal",n]);
+  annualGoal=n;renderStats();setMessage("Your yearly reading goal has been saved.");
+ }catch(err){setMessage(err.message+" Make sure you created a Settings tab with Setting and Value headers.");}
+ finally{$("#saveGoalBtn").disabled=false;}
+});
+
 $("#authorList").addEventListener("change",async e=>{
  const field=e.target.dataset.field;if(!field)return;
  const row=e.target.closest("[data-id]"),book=books.find(b=>b.id===row.dataset.id);if(!book)return;
@@ -278,7 +374,37 @@ $("#authorList").addEventListener("change",async e=>{
  try{await updateBookDates(book,startDate,endDate);await loadLibrary();setMessage("Reading dates updated.");}
  catch(err){setMessage(err.message);e.target.value=book[field];}finally{e.target.disabled=false;}
 });
-$("#authorList").addEventListener("click",e=>{const b=e.target.closest("[data-notes]");if(b)setMessage("The individual book-notes page is not connected in this version yet.");});
+$("#authorList").addEventListener("click",e=>{
+ const edit=e.target.closest("[data-edit]");
+ if(edit){openEditBook(edit.dataset.edit);return;}
+ const note=e.target.closest("[data-notes]");
+ if(note)setMessage("The individual book-notes page is not connected in this version yet.");
+});
+
+function openEditBook(id){
+ const b=books.find(x=>x.id===id);if(!b)return;
+ editingBookId=id;refreshEditAuthorSelect(b.authorId);
+ const f=$("#editForm");f.elements.title.value=b.title;f.elements.pages.value=b.pages||"";
+ $("#editModal").classList.add("open");f.elements.title.focus();
+}
+function refreshEditAuthorSelect(selected){
+ $("#editAuthorSelect").innerHTML=authors.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(authorSortName(a))}</option>`).join("");
+ $("#editAuthorSelect").value=selected;
+}
+$("#editCancelBtn").addEventListener("click",()=>$("#editModal").classList.remove("open"));
+$("#editModal").addEventListener("click",e=>{if(e.target.id==="editModal")$("#editModal").classList.remove("open");});
+$("#editForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f).entries());
+ const b=books.find(x=>x.id===editingBookId);if(!b)return;
+ const pages=d.pages?Number(d.pages):"";
+ if(pages!==""&&(!Number.isInteger(pages)||pages<1)){setMessage("Page count must be a positive whole number.");return;}
+ $("#editSaveBtn").disabled=true;
+ try{
+  await sheetsRequest(`${BOOKS_SHEET}!B${b.sheetRow}:D${b.sheetRow}`,{method:"PUT",body:{values:[[d.title.trim(),d.authorId,pages]]}});
+  const wasOpen=expandedAuthors.has(b.authorId);expandedAuthors.add(d.authorId);
+  $("#editModal").classList.remove("open");await loadLibrary();if(wasOpen)expandedAuthors.add(b.authorId);expandedAuthors.add(d.authorId);renderBooks();setMessage("Book details updated.");
+ }catch(err){setMessage(err.message);}finally{$("#editSaveBtn").disabled=false;}
+});
 </script>
 </body>
 </html>
